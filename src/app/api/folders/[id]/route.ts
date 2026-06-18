@@ -4,9 +4,9 @@ import { getCurrentUser } from '@/lib/auth'
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const parameters = await params
+  const { id } = await params
   try {
     const currentUser = await getCurrentUser()
     if (!currentUser) {
@@ -20,7 +20,7 @@ export async function PATCH(
     }
 
     const folder = await prisma.folder.findUnique({
-      where: { id: parameters.id },
+      where: { id },
       include: { team: true },
     })
 
@@ -45,7 +45,7 @@ export async function PATCH(
         where: {
           teamId: folder.teamId,
           name: name.trim(),
-          id: { not: parameters.id },
+          id: { not: id },
         },
       })
 
@@ -55,7 +55,7 @@ export async function PATCH(
     }
 
     const updated = await prisma.folder.update({
-      where: { id: parameters.id },
+      where: { id },
       data: {
         name: name.trim(),
         description: description !== undefined ? description : undefined,
@@ -97,7 +97,7 @@ async function hasAnyFilesDeep(folderId: string): Promise<boolean> {
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params
   try {

@@ -6,12 +6,12 @@ import FileUploadZone from '@/components/forms/FileUploadZone'
 import TeamFilesClient from './TeamFilesClient'
 
 interface Props {
-  params: { teamId: string }
+  params: Promise<{ teamId: string }>
 }
 
 export default async function TeamFilesPage({ params }: Props) {
   const user = await getCurrentUser()
-  const teamId = (await params).teamId
+  const { teamId } = await params
   if (!user) redirect('/login')
 
   // Check team access

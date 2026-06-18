@@ -6,8 +6,9 @@ import { getCurrentUser } from '@/lib/auth'
 // Body: { parentFolderId: string | null }
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params
   try {
     const currentUser = await getCurrentUser()
     if (!currentUser) {
@@ -17,7 +18,7 @@ export async function POST(
     const { parentFolderId } = await request.json()
 
     const folder = await prisma.folder.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: { team: true },
     })
 
@@ -40,12 +41,12 @@ export async function POST(
 
     // Prevent moving a folder into itself or its own descendant
     if (parentFolderId) {
-      if (parentFolderId === params.id) {
+      if (parentFolderId === id) {
         return NextResponse.json({ error: 'Cannot move folder into itself' }, { status: 400 })
       }
 
       // Check that the target is not a descendant of the folder being moved
-      const isDescendant = await checkIsDescendant(params.id, parentFolderId)
+      const isDescendant = await checkIsDescendant(id, parentFolderId)
       if (isDescendant) {
         return NextResponse.json(
           { error: 'Cannot move a folder into its own subfolder' },
@@ -68,7 +69,7 @@ export async function POST(
     }
 
     const updated = await prisma.folder.update({
-      where: { id: params.id },
+      where: { id },
       data: { parentFolderId: parentFolderId ?? null },
       include: {
         createdBy: { select: { id: true, name: true } },

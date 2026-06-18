@@ -4,8 +4,9 @@ import { getCurrentUser } from '@/lib/auth'
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params
   try {
     const currentUser = await getCurrentUser()
 
@@ -18,7 +19,7 @@ export async function DELETE(
 
     const file = await prisma.file.findUnique({
       where: {
-        id: params.id,
+        id,
       },
     })
 
@@ -62,8 +63,9 @@ export async function DELETE(
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params
   try {
     const currentUser = await getCurrentUser()
 
@@ -78,7 +80,7 @@ export async function PATCH(
 
     const file = await prisma.file.findUnique({
       where: {
-        id: params.id,
+        id,
       },
     })
 
@@ -102,7 +104,7 @@ export async function PATCH(
 
     const updated = await prisma.file.update({
       where: {
-        id: params.id,
+        id,
       },
       data: {
         description: body.description,
