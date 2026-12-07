@@ -58,7 +58,7 @@ export default async function TeamsPage() {
   return (
     <TeamsClient
       currentUser={user}
-      teams={teams as any}
+      teams={teams}
       companyUsers={companyUsers}
     />
   )

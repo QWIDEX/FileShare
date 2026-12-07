@@ -61,13 +61,11 @@ export async function GET(request: Request) {
     // Обновляем signed urls для всех файлов (они истекают)
     const filesWithUrls = await Promise.all(
       files.map(async (file) => {
-        if (!file.storagePath) return file
-
-        const signedUrl = await getSignedUrl(file.storagePath)
-        console.log(signedUrl)
         return {
           ...file,
-          publicUrl: signedUrl,
+          publicUrl: file.storagePath
+            ? await getSignedUrl(file.storagePath, 3600)
+            : null,
         }
       })
     )
@@ -112,7 +110,6 @@ export async function POST(request: Request) {
         mimeType,
         size,
         storagePath,
-        publicUrl: null, // заполним ниже
         description,
         folderId: folderId || null,
         companyId: currentUser.companyId,
@@ -132,14 +129,9 @@ export async function POST(request: Request) {
 
     // 2. Теперь получаем signed url — FileTeamAccess уже существует,
     //    политика SELECT пропустит запрос
-    const signedUrl = await getSignedUrl(storagePath)
-
-    if (signedUrl) {
-      await prisma.file.update({
-        where: { id: file.id },
-        data: { publicUrl: signedUrl },
-      })
-    }
+    const signedUrl = storagePath
+      ? await getSignedUrl(storagePath, 3600)
+      : null
 
     return NextResponse.json({ ...file, publicUrl: signedUrl }, { status: 201 })
   } catch (error) {

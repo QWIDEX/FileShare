@@ -17,7 +17,7 @@ interface TeamFile {
   mimeType: string
   publicUrl: string | null
   description: string | null
-  createdAt: string
+  createdAt: Date | string
   uploadedBy: { id: string; name: string }
   folderId: string | null
   folder?: { id: string; name: string } | null
@@ -29,7 +29,7 @@ interface FolderItem {
   name: string
   description: string | null
   parentFolderId: string | null
-  createdAt: string
+  createdAt: Date | string
   createdBy: { id: string; name: string }
   _count: { files: number; childFolders: number }
 }
@@ -44,7 +44,7 @@ interface CompanyUser {
 
 interface TeamMemberEntry {
   id: string
-  joinedAt: string
+  joinedAt: Date | string
   user: { id: string; name: string; email?: string; role?: string }
 }
 
@@ -436,7 +436,7 @@ export default function TeamFilesClient({ user, team, files, folders: initialFol
         ...prev,
         {
           id: `${team.id}-${target.id}`,
-          joinedAt: new Date().toISOString(),
+          joinedAt: new Date(),
           user: { id: target.id, name: target.name, email: target.email, role: target.role },
         },
       ])
@@ -1242,7 +1242,7 @@ function MemberList({
   onRemove,
   canRemove,
 }: {
-  members: { id: string; joinedAt: string; user: { id: string; name: string; email?: string; role?: string } }[]
+  members: { id: string; joinedAt: Date | string; user: { id: string; name: string; email?: string; role?: string } }[]
   leaderId: string
   removingUserId: string | null
   onRemove: (userId: string) => void

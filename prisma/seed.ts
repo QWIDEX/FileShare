@@ -3,8 +3,6 @@ import { PrismaClient } from '@prisma/client'
 const prisma = new PrismaClient()
 
 async function main() {
-  console.log('🌱 Seeding database...')
-
   // Create demo company
   const company = await prisma.company.create({
     data: {
@@ -57,11 +55,6 @@ async function main() {
     ],
   })
 
-  console.log('✅ Seed completed!')
-  console.log(`Company: ${company.name}`)
-  console.log(`Admin: ${admin.email}`)
-  console.log(`Manager: ${manager.email}`)
-  console.log(`Employee: ${employee.email}`)
 }
 
 main()

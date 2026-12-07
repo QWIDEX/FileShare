@@ -3,41 +3,27 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { Suspense } from 'react'
+import {
+  createInviteRegistrationSchema,
+  createRegisterSchema,
+  getValidationMessages,
+  type InviteRegistrationInput,
+  type RegisterInput,
+} from '@/lib/validations'
 
-// ── Schemas ────────────────────────────────────────────────────────────────
-
-const companySchema = z.object({
-  companyName: z.string().min(2, 'Мінімум 2 символи'),
-  name: z.string().min(2, 'Мінімум 2 символи'),
-  email: z.string().email('Невірний email'),
-  password: z.string().min(8, 'Мінімум 8 символів'),
-})
-
-// Invite mode: user only provides email + password (name comes from invite)
-const inviteSchema = z.object({
-  email: z.string().email('Невірний email'),
-  password: z.string().min(8, 'Мінімум 8 символів'),
-})
-
-type CompanyInput = z.infer<typeof companySchema>
-type InviteInput = z.infer<typeof inviteSchema>
+type CompanyInput = RegisterInput
+type InviteInput = InviteRegistrationInput
 
 interface InviteInfo {
   name: string
   role: string
   companyName: string
-}
-
-const ROLE_LABEL: Record<string, string> = {
-  ADMIN: 'Адміністратор',
-  MANAGER: 'Менеджер',
-  EMPLOYEE: 'Працівник',
 }
 
 // ── Shared logo ────────────────────────────────────────────────────────────
@@ -61,10 +47,12 @@ function Logo({ subtitle }: { subtitle: string }) {
 
 function CompanyRegisterForm() {
   const router = useRouter()
+  const t = useTranslations('register')
+  const validation = getValidationMessages(useTranslations('validation'))
   const [error, setError] = useState<string | null>(null)
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<CompanyInput>({
-    resolver: zodResolver(companySchema),
+    resolver: zodResolver(createRegisterSchema(validation)),
   })
 
   async function onSubmit(data: CompanyInput) {
@@ -78,7 +66,7 @@ function CompanyRegisterForm() {
     })
 
     if (authError || !authData.user) {
-      setError(authError?.message || 'Помилка реєстрації')
+      setError(t('registerFailed'))
       return
     }
 
@@ -90,7 +78,7 @@ function CompanyRegisterForm() {
 
     if (!res.ok) {
       const body = await res.json()
-      setError(body.error || 'Помилка створення компанії')
+      setError(body.error || t('createCompanyFailed'))
       return
     }
 
@@ -104,27 +92,27 @@ function CompanyRegisterForm() {
       {error && <div className="bg-red-50 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>}
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Назва компанії</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">{t('companyName')}</label>
         <input
           {...register('companyName')}
           className={cn('input-field', errors.companyName && 'border-red-500')}
-          placeholder="ТОВ «Моя Компанія»"
+          placeholder={t('companyNamePlaceholder')}
         />
         {errors.companyName && <p className="text-red-500 text-xs mt-1">{errors.companyName.message}</p>}
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Ваше ім&apos;я</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">{t('yourName')}</label>
         <input
           {...register('name')}
           className={cn('input-field', errors.name && 'border-red-500')}
-          placeholder="Іван Іваненко"
+          placeholder={t('namePlaceholder')}
         />
         {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name.message}</p>}
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">{t('email')}</label>
         <input
           {...register('email')}
           type="email"
@@ -135,23 +123,23 @@ function CompanyRegisterForm() {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Пароль</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">{t('password')}</label>
         <input
           {...register('password')}
           type="password"
           className={cn('input-field', errors.password && 'border-red-500')}
-          placeholder="Мінімум 8 символів"
+          placeholder={t('passwordPlaceholder')}
         />
         {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
       </div>
 
       <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
-        {isSubmitting ? 'Реєстрація...' : 'Зареєструватись'}
+        {isSubmitting ? t('registering') : t('register')}
       </button>
 
       <p className="text-center text-sm text-gray-600">
-        Вже є акаунт?{' '}
-        <Link href="/login" className="text-blue-600 hover:underline font-medium">Увійти</Link>
+        {t('existingAccount')}{' '}
+        <Link href="/login" className="text-blue-600 hover:underline font-medium">{t('login')}</Link>
       </p>
     </form>
   )
@@ -161,10 +149,13 @@ function CompanyRegisterForm() {
 
 function InviteRegisterForm({ token, invite }: { token: string; invite: InviteInfo }) {
   const router = useRouter()
+  const t = useTranslations('register')
+  const validation = getValidationMessages(useTranslations('validation'))
+  const roles = useTranslations('roles')
   const [error, setError] = useState<string | null>(null)
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<InviteInput>({
-    resolver: zodResolver(inviteSchema),
+    resolver: zodResolver(createInviteRegistrationSchema(validation)),
   })
 
   async function onSubmit(data: InviteInput) {
@@ -179,7 +170,7 @@ function InviteRegisterForm({ token, invite }: { token: string; invite: InviteIn
     })
 
     if (authError || !authData.user) {
-      setError(authError?.message || 'Помилка реєстрації')
+      setError(t('registerFailed'))
       return
     }
 
@@ -191,7 +182,7 @@ function InviteRegisterForm({ token, invite }: { token: string; invite: InviteIn
 
     if (!res.ok) {
       const body = await res.json()
-      setError(body.error || 'Помилка прийняття запрошення')
+      setError(body.error || t('acceptInviteFailed'))
       return
     }
 
@@ -206,15 +197,15 @@ function InviteRegisterForm({ token, invite }: { token: string; invite: InviteIn
 
       {/* Invite card */}
       <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-3 space-y-0.5">
-        <p className="text-xs font-medium text-blue-600 uppercase tracking-wide">Запрошення до компанії</p>
+        <p className="text-xs font-medium text-blue-600 uppercase tracking-wide">{t('inviteTitle')}</p>
         <p className="text-sm font-semibold text-gray-900">{invite.companyName}</p>
         <p className="text-xs text-gray-500">
-          Для: <strong>{invite.name}</strong> · {ROLE_LABEL[invite.role] ?? invite.role}
+          <strong>{t('forName', { name: invite.name })}</strong> · {roles(invite.role)}
         </p>
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Ваш email</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">{t('inviteEmail')}</label>
         <input
           {...register('email')}
           type="email"
@@ -225,23 +216,23 @@ function InviteRegisterForm({ token, invite }: { token: string; invite: InviteIn
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Придумайте пароль</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">{t('choosePassword')}</label>
         <input
           {...register('password')}
           type="password"
           className={cn('input-field', errors.password && 'border-red-500')}
-          placeholder="Мінімум 8 символів"
+          placeholder={t('passwordPlaceholder')}
         />
         {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
       </div>
 
       <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
-        {isSubmitting ? 'Реєстрація...' : 'Приєднатись до компанії'}
+        {isSubmitting ? t('registering') : t('join')}
       </button>
 
       <p className="text-center text-sm text-gray-600">
-        Вже є акаунт?{' '}
-        <Link href="/login" className="text-blue-600 hover:underline font-medium">Увійти</Link>
+        {t('existingAccount')}{' '}
+        <Link href="/login" className="text-blue-600 hover:underline font-medium">{t('login')}</Link>
       </p>
     </form>
   )
@@ -251,6 +242,8 @@ function InviteRegisterForm({ token, invite }: { token: string; invite: InviteIn
 
 function RegisterPageContent() {
   const searchParams = useSearchParams()
+  const t = useTranslations('register')
+  const common = useTranslations('common')
   const token = searchParams.get('token')
 
   const [inviteInfo, setInviteInfo] = useState<InviteInfo | null>(null)
@@ -265,7 +258,7 @@ function RegisterPageContent() {
         setInviteInfo(await res.json())
       } else {
         const body = await res.json()
-        setInviteError(body.error || 'Невалідне запрошення')
+        setInviteError(body.error || t('invalidInvite'))
       }
       setLoading(false)
     }
@@ -277,7 +270,7 @@ function RegisterPageContent() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <Logo subtitle={isInviteMode ? 'Приєднатись до компанії' : 'Зареєструйте свою компанію'} />
+        <Logo subtitle={isInviteMode ? t('joinSubtitle') : t('companySubtitle')} />
 
         <div className="card">
           {loading && (
@@ -286,20 +279,20 @@ function RegisterPageContent() {
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
-              Перевірка запрошення...
+              {t('loadingInvite')}
             </div>
           )}
 
           {!loading && isInviteMode && inviteError && (
             <div className="space-y-4">
               <div className="bg-red-50 border border-red-100 rounded-lg px-4 py-3">
-                <p className="text-sm font-medium text-red-700">Недійсне запрошення</p>
+                <p className="text-sm font-medium text-red-700">{t('invalidInviteTitle')}</p>
                 <p className="text-xs text-red-500 mt-0.5">{inviteError}</p>
               </div>
               <p className="text-center text-sm text-gray-600">
-                Хочете зареєструвати нову компанію?{' '}
+                {t('newCompanyPrompt')}{' '}
                 <Link href="/register" className="text-blue-600 hover:underline font-medium">
-                  Реєстрація компанії
+                  {t('companyRegistration')}
                 </Link>
               </p>
             </div>
@@ -317,6 +310,7 @@ function RegisterPageContent() {
 }
 
 export default function RegisterPage() {
+  const common = useTranslations('common')
   return (
     <Suspense fallback={
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
@@ -326,7 +320,7 @@ export default function RegisterPage() {
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
             </svg>
-            Загрузка...
+            {common('loading')}
           </div>
         </div>
       </div>

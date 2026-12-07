@@ -1,5 +1,6 @@
 {
-  "name": "fileshare-diploma",
+  "name": "fileshare",
+  "description": "Multitenant file sharing for small and medium businesses.",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -21,6 +22,7 @@
     "date-fns": "^4.1.0",
     "lucide-react": "^0.487.0",
     "next": "^15.3.1",
+    "next-intl": "^4.16.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-dropzone": "^14.3.8",

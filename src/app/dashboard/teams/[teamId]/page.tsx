@@ -66,20 +66,12 @@ export default async function TeamFilesPage({ params }: Props) {
 
   // Generate signed URLs for all files
   const files = await Promise.all(
-    filesData.map(async (file) => {
-      let publicUrl = file.publicUrl
-      if (file.storagePath && !publicUrl) {
-        publicUrl = await getSignedUrl(file.storagePath)
-      } else if (file.storagePath) {
-        // Refresh signed URL if it might be expired
-        const newUrl = await getSignedUrl(file.storagePath)
-        if (newUrl) publicUrl = newUrl
-      }
-      return {
-        ...file,
-        publicUrl,
-      }
-    })
+    filesData.map(async (file) => ({
+      ...file,
+      publicUrl: file.storagePath
+        ? await getSignedUrl(file.storagePath, 3600)
+        : null,
+    }))
   )
 
   const canUpload = user.role !== 'EMPLOYEE' || team.members.some((m) => m.user.id === user.id)
@@ -87,9 +79,9 @@ export default async function TeamFilesPage({ params }: Props) {
   return (
     <TeamFilesClient
       user={user}
-      team={team as any}
-      files={files as any}
-      folders={folders as any}
+      team={team}
+      files={files}
+      folders={folders}
       canUpload={canUpload}
     />
   )

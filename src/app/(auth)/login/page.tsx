@@ -2,14 +2,21 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { createClient } from '@/lib/supabase/client'
-import { loginSchema, type LoginInput } from '@/lib/validations'
+import {
+  createLoginSchema,
+  getValidationMessages,
+  type LoginInput,
+} from '@/lib/validations'
 import { cn } from '@/lib/utils'
 
 export default function LoginPage() {
   const router = useRouter()
+  const t = useTranslations('auth')
+  const validation = getValidationMessages(useTranslations('validation'))
   const [error, setError] = useState<string | null>(null)
 
   const {
@@ -17,7 +24,7 @@ export default function LoginPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginInput>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(createLoginSchema(validation)),
   })
 
   async function onSubmit(data: LoginInput) {
@@ -28,7 +35,7 @@ export default function LoginPage() {
       password: data.password,
     })
     if (authError) {
-      setError('Невірний email або пароль')
+      setError(t('invalidCredentials'))
       return
     }
     // Give middleware time to refresh session
@@ -46,7 +53,7 @@ export default function LoginPage() {
             </svg>
           </div>
           <h1 className="text-2xl font-bold text-gray-900">FileShare</h1>
-          <p className="text-gray-600 mt-1">Увійдіть у свій акаунт</p>
+          <p className="text-gray-600 mt-1">{t('loginSubtitle')}</p>
         </div>
         <div className="card">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -56,7 +63,7 @@ export default function LoginPage() {
               </div>
             )}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t('email')}</label>
               <input
                 {...register('email')}
                 type="email"
@@ -68,7 +75,7 @@ export default function LoginPage() {
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Пароль</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t('password')}</label>
               <input
                 {...register('password')}
                 type="password"
@@ -80,13 +87,13 @@ export default function LoginPage() {
               )}
             </div>
             <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
-              {isSubmitting ? 'Вхід...' : 'Увійти'}
+              {isSubmitting ? t('loggingIn') : t('login')}
             </button>
           </form>
           <p className="text-center text-sm text-gray-600 mt-4">
-            Немає акаунту?{' '}
+            {t('noAccount')}{' '}
             <Link href="/register" className="text-blue-600 hover:underline font-medium">
-              Зареєструвати компанію
+              {t('registerCompany')}
             </Link>
           </p>
         </div>
